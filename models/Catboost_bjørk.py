@@ -82,7 +82,7 @@ import pandas as pd
 import catboost as cb
 from catboost import CatBoostRegressor
 import matplotlib.pyplot as plt
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import ConfusionMatrixDisplay, mean_absolute_error, mean_squared_error, r2_score
 
 # Tidsfeatures
 average_bjørk["år"] = pd.to_datetime(average_bjørk.index).year
@@ -365,6 +365,31 @@ def print_diagram_feature_importance():
     plt.xlabel('Importance')
     plt.ylabel('Features')
     plt.show()
+
+def matrix():
+
+    treff_high = (faktisk_høy & predikert_høy).sum()
+    falsk_alarm_high = (~faktisk_høy & predikert_høy).sum()
+    bommet_toppdag = (faktisk_høy & ~predikert_høy).sum()
+    riktig_lav = (~faktisk_høy & ~predikert_høy).sum()
+
+    matrise = np.array([[treff_high, bommet_toppdag], 
+                        [falsk_alarm_high, riktig_lav]])
+
+    visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
+    visning.plot(cmap="Blues")
+    plt.title(f"Confusion matrix for bjørk  (grense: {50})")
+    plt.xlabel("Modellens prediksjon")
+    plt.ylabel("Faktisk pollen")
+    plt.savefig("Confusion_matrix_bjørk_cat.png")
+    plt.show()
+
+
+print_antall_dager_og_målinger()
+print_pollenmengder()
+print_feature_importance()
+#print_diagram_feature_importance() 
+matrix()
 
 print_antall_dager_og_målinger()
 print_pollenmengder()

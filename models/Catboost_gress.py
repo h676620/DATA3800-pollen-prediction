@@ -405,7 +405,7 @@ def matrix():
     plt.title(f"Confusion matrix for bjørk  (grense: {50})")
     plt.xlabel("Modellens prediksjon")
     plt.ylabel("Faktisk pollen")
-    plt.savefig("Confusion_matrix_bjørk.png")
+    plt.savefig("Confusion_matrix_gress_cat.png")
     plt.show()
 
 
