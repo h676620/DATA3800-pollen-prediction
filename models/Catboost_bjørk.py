@@ -51,6 +51,9 @@ df = df.drop(columns=["kaalnuh0","kacoryh0","kafaguh0",
                       "osr000h0","tso005hs","tso010hs",
                       "tso020hs", "ods000h0", "Værstasjon", "Pollenstasjon"])
 
+print("NaN pollen:", df["Pollen_tid"].isnull().sum())
+print("NaN vær:", df["Vær_tid"].isnull().sum())
+
 avg_bjork = df.groupby("dato")["Bjørk"].agg(bjørk_mean ='mean', bjørk_sum = 'sum', bjørk_count ='count')
 avg_total_sun = df.groupby("dato")["Sol (minutt)"].agg(sol_mean ='mean', sol_sum = 'sum', sol_count ='count')
 avg_temp = df.groupby("dato")["LuftTemp"].agg(temp_mean ='mean', temp_sum = 'sum', temp_count ='count')
