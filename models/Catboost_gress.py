@@ -93,7 +93,7 @@ import pandas as pd
 import catboost as cb
 from catboost import CatBoostRegressor
 import matplotlib.pyplot as plt
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import ConfusionMatrixDisplay, mean_absolute_error, mean_squared_error, r2_score
 
 print("Rader ved starten:", len(average_gress))
 print("Kolonner:", average_gress.columns.tolist())
@@ -389,11 +389,31 @@ def print_diagram_feature_importance():
     plt.ylabel('Features')
     plt.show()
 
+def matrix():
+    #Confusion matrix
+
+    treff_high = (faktisk_høy & predikert_høy).sum()
+    falsk_alarm_high = (~faktisk_høy & predikert_høy).sum()
+    bommet_toppdag = (faktisk_høy & ~predikert_høy).sum()
+    riktig_lav = (~faktisk_høy & ~predikert_høy).sum()
+
+    matrise = np.array([[treff_high, bommet_toppdag], 
+                        [falsk_alarm_high, riktig_lav]])
+
+    visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
+    visning.plot(cmap="Blues")
+    plt.title(f"Confusion matrix for bjørk  (grense: {50})")
+    plt.xlabel("Modellens prediksjon")
+    plt.ylabel("Faktisk pollen")
+    plt.savefig("Confusion_matrix_bjørk.png")
+    plt.show()
+
 
 print_antall_dager_og_målinger()
 print_pollenmengder()
 print_feature_importance()
 #print_diagram_feature_importance() 
+matrix()
 "------------------"
 
 
