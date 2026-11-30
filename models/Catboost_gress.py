@@ -75,7 +75,7 @@ pollen_igår = (
     avg_gress["gress_mean"]  # Bytt til kolonnen med selve pollenverdien hvis dette er en målingsteller
     .where(avg_gress["gress_count"] >= 20)
     .shift(1)
-    .rename("pollen_igår")
+    .rename("gress_i_går")
 )
 
 total_sun = avg_total_sun.loc[avg_total_sun["sol_count"] >= 20,["sol_sum"]]
@@ -103,7 +103,7 @@ average_gress["kalender_dag"] = pd.to_datetime(average_gress.index).day
 average_gress["mnd"] = pd.to_datetime(average_gress.index).month
 average_gress["år"] = pd.to_datetime(average_gress.index).year
 
-features = ['temp_mean', 'luftfukt_mean', 'sol_sum', 'pollen_igår' ]
+features = ['temp_mean', 'luftfukt_mean', 'sol_sum', 'gress_i_går' ]
 target = 'gress_mean'
 
 verdier_til_dictionary = {}
@@ -402,7 +402,7 @@ def matrix():
 
     visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
     visning.plot(cmap="Blues")
-    plt.title(f"Confusion matrix for bjørk  (grense: {50})")
+    plt.title(f"Confusion matrix for gress (grense: {50})")
     plt.xlabel("Modellens prediksjon")
     plt.ylabel("Faktisk pollen")
     plt.savefig("Confusion_matrix_gress_cat.png")
@@ -412,8 +412,8 @@ def matrix():
 print_antall_dager_og_målinger()
 print_pollenmengder()
 print_feature_importance()
-#print_diagram_feature_importance() 
-#matrix()
+print_diagram_feature_importance() 
+matrix()
 "------------------"
 
 
