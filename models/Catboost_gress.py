@@ -418,38 +418,44 @@ print_feature_importance()
 
 
 # Visualisering av prediksjoner
+# Visualisering av 2026: april–oktober
+datoer_2026 = pd.to_datetime(test_2026.index)
+periode_apr_okt = (
+    (datoer_2026 >= "2026-04-01") &
+    (datoer_2026 <= "2026-10-31")
+)
+
 plt.figure(figsize=(14, 6))
 
 plt.plot(
-    test_2026.index,
-    y_test,
+    datoer_2026[periode_apr_okt],
+    y_test.iloc[periode_apr_okt],
     label="Faktisk gresspollen 2026",
     color="black",
     linewidth=1.5,
 )
 
 plt.plot(
-    test_2026.index,
-    predictions_2026,
+    datoer_2026[periode_apr_okt],
+    predictions_2026[periode_apr_okt],
     label="CatBoost-prediksjon 2026",
     color="green",
     linestyle="--",
     linewidth=2,
 )
 
-plt.title("Gresspollen 2026: faktisk vs. CatBoost-prediksjon")
+plt.title("Gresspollen 2026: faktisk vs. CatBoost-prediksjon (april–oktober)")
 plt.xlabel("Dato")
 plt.ylabel("Pollenkonsentrasjon (gress_mean)")
 
 plt.axhline(y=20, color="orange", linestyle="-", label="Medium nivå")
 plt.axhline(y=50, color="red", linestyle="-", label="Høyt nivå")
 
-plt.xlim(pd.Timestamp("2026-01-01"), pd.Timestamp("2026-12-31"))
+plt.xlim(pd.Timestamp("2026-04-01"), pd.Timestamp("2026-10-31"))
 plt.grid(True, linestyle="--", alpha=0.5)
 plt.legend()
 plt.tight_layout()
 plt.show()
-
 
 
 "https://stackoverflow.com/questions/33382619/plot-a-horizontal-line-on-a-given-plot"
