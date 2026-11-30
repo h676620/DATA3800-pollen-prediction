@@ -5,13 +5,8 @@ import numpy as np
 import pandas as pd
 import csv
 import DateTime
+import seaborn as sns
 from sklearn.ensemble import RandomForestRegressor
-"full_pollen_and_weather_data_Zurich.csv"
-"Bjørk = kabetuh0 (høy = 90) ""Gress = khpoach0 (høy = 20) "
-"Solskinn = sre000h0, "
-"Regn = erefaoh0 , "
-"Vind = dkl010h0, "
-"Luft-temperatur = tre200h0"
 
 df = pd.read_csv(('data/full_pollen_and_weather_data_Zurich.csv'), delimiter=";", quotechar='|')
 
@@ -56,6 +51,9 @@ df = df.drop(columns=["kaalnuh0","kacoryh0","kafaguh0",
                       "osr000h0","tso005hs","tso010hs",
                       "tso020hs", "ods000h0", "Værstasjon", "Pollenstasjon"])
 
+print("NaN pollen:", df["Pollen_tid"].isnull().sum())
+print("NaN vær:", df["Vær_tid"].isnull().sum())
+
 avg_bjork = df.groupby("dato")["Bjørk"].agg(bjørk_mean ='mean', bjørk_sum = 'sum', bjørk_count ='count')
 avg_total_sun = df.groupby("dato")["Sol (minutt)"].agg(sol_mean ='mean', sol_sum = 'sum', sol_count ='count')
 avg_temp = df.groupby("dato")["LuftTemp"].agg(temp_mean ='mean', temp_sum = 'sum', temp_count ='count')
@@ -72,7 +70,6 @@ pollen_igår = (
 )
 
 avg_bjork = avg_bjork[avg_bjork['bjørk_count']>=20]
-#total_sun = avg_total_sun[avg_total_sun["sol_sum"] >= 20] #--------------fiks dette
 total_sun = avg_total_sun.loc[avg_total_sun["sol_count"] >= 20,["sol_sum"]]
 avg_temp = avg_temp[avg_temp["temp_count"] >= 20]
 avg_regn = avg_regn[avg_regn["regn_count"] >= 20]
@@ -88,7 +85,7 @@ import pandas as pd
 import catboost as cb
 from catboost import CatBoostRegressor
 import matplotlib.pyplot as plt
-from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.metrics import ConfusionMatrixDisplay, mean_absolute_error, mean_squared_error, r2_score
 
 # Tidsfeatures
 average_bjørk["år"] = pd.to_datetime(average_bjørk.index).year
@@ -304,7 +301,6 @@ pollen_bjørk_prediksjoner_2025_periode = {
 "RMSE (1. mars–31. mai 2025)" : round(float(rmse_periode),2),
 "R2:": round(float(r2_2025_periode),2),
 }
-    #""""Holdes separat === "Antall dager i perioden": round(float(periode.sum),2),"""""
 pollenmengde_none = {
         "Antall dager i rmse perioden": round(float(none.sum()), 2),
         "Null pollen MAE": round(float(mae_none_pollen), 2),
@@ -356,11 +352,55 @@ def print_pollenmengder():
     print(pollenmengde_medium)
     print(pollenmengde_high)
 
+def print_feature_importance():
+    #https://www.geeksforgeeks.org/machine-learning/catboost-feature-importance/
+    feature_importance = model_for_validation.get_feature_importance()
+    feature_names = train_final[features].columns
+    for name, importance in zip(feature_names, feature_importance):
+        print(f"Feature: {name}, Importance: {importance:.2f}")
+
+def print_diagram_feature_importance():
+    feature_importance = model_for_validation.get_feature_importance()
+    feature_names = train_final[features].columns
+    plt.figure(figsize=(10, 6))
+    sns.barplot(x=feature_importance, y=feature_names)
+    plt.title('Feature Importance')
+    plt.xlabel('Importance')
+    plt.ylabel('Features')
+    plt.show()
+
+def matrix():
+
+    treff_high = (faktisk_høy & predikert_høy).sum()
+    falsk_alarm_high = (~faktisk_høy & predikert_høy).sum()
+    bommet_toppdag = (faktisk_høy & ~predikert_høy).sum()
+    riktig_lav = (~faktisk_høy & ~predikert_høy).sum()
+
+    matrise = np.array([[treff_high, bommet_toppdag], 
+                        [falsk_alarm_high, riktig_lav]])
+
+    visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
+    visning.plot(cmap="Blues")
+    plt.title(f"Confusion matrix for bjørk  (grense: {50})")
+    plt.xlabel("Modellens prediksjon")
+    plt.ylabel("Faktisk pollen")
+    plt.savefig("Confusion_matrix_bjørk_cat.png")
+    plt.show()
+
+
 print_antall_dager_og_målinger()
 print_pollenmengder()
+print_feature_importance()
+#print_diagram_feature_importance() 
+matrix()
+
+print_antall_dager_og_målinger()
+print_pollenmengder()
+print_feature_importance()
+#print_diagram_feature_importance() 
 
 
-        # Visualisering:
+        # Visualisering av prediksjoner:
 plt.figure(figsize=(14, 6))
 plt.plot(
     train_final.index,
