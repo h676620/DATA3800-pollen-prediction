@@ -1,7 +1,17 @@
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
+from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error, ConfusionMatrixDisplay
+
+#Deler pollenmengden inn i tre kategorier
+def pollenklasse(verdi):
+    if verdi < 20:
+        return "lav"
+    elif verdi < 50:
+        return "moderat"
+    else:
+        return "høy"
 
 #Laster inn pollen og værdata
 df = pd.read_csv("data/full_pollen_and_weather_data_Zurich.csv", sep=";")
@@ -91,9 +101,10 @@ print(f"Trening: {len(X_trening)} dager, Validering: {len(X_validering)} dager, 
 modell = LinearRegression()
 modell.fit(X_trening, y_trening)
 
-#Evaluer den linear regresjonsmodellen med valideringssettet. Her  bruker vi  R2 score og MAE (mean absolute error)
+#Evaluer den linear regresjonsmodellen med valideringssettet. Her  bruker vi  R2 score, RMSE og MAE (mean absolute error)
 # R2 score er et mål på hvor godt modellen forklarer variasjonen i dataene. En R2 score på 1 betyr at modellen forklarer all variasjon, mens en R2 score på 0 betyr at modellen ikke forklarer noen variasjon.
 # MAE er et mål på hvor langt unna modellens prediksjoner er fra de faktiske verdiene. En lav MAE betyr at modellen predikerer godt, mens en høy MAE betyr at modellen predikerer dårlig. 
+#RMSE (Root Mean Squared Error) er et mål på hvor langt unna modellens prediksjoner er fra de faktiske verdiene, men gir større vekt til store feil. En lav RMSE betyr at modellen predikerer godt, mens en høy RMSE betyr at modellen predikerer dårlig.
 validering_prediksjoner = modell.predict(X_validering)
 print("\n--- Validering (2025) ---")
 print("MAE:", mean_absolute_error(y_validering, validering_prediksjoner))
@@ -102,20 +113,6 @@ print("RMSE:", root_mean_squared_error(y_validering, validering_prediksjoner))
 
 #Snitt pollen i valideringperioden, for å vurdere hvor stor MAE er i forhold til gjennomsnittlig pollennivå. Dette gir oss en bedre forståelse av hvor godt modellen predikerer pollennivåene.
 print("Snitt pollen i valideringen:", y_validering.mean())
-
-#sjekker hvor bra modellen er til å predikere høye pollennivåer.
-grense = 20
-faktisk_høy = (y_validering > grense).to_numpy()
-prediksjon_høy = validering_prediksjoner > grense
-
-treff = (faktisk_høy & prediksjon_høy).sum()
-bom = (faktisk_høy & ~prediksjon_høy).sum()
-falsk_alarm = (~faktisk_høy & prediksjon_høy).sum()
-
-print(f"Dager over {grense} : {faktisk_høy.sum()}")
-print(f"Modellen traff {treff} av dem ({treff / faktisk_høy.sum() :.0%})")
-print(f"Falske alarmer: {falsk_alarm}")
-
 
 
 #Tren modellen på både trenings- og valideringssettet.
@@ -126,10 +123,45 @@ final_modell.fit(X_final, y_final)
 
 # Evaluer deretter med testsettet. Skal gjøres til slutt, kun en gang. 
 test_prediksjoner = final_modell.predict(X_test)
+test_prediksjoner = np.maximum(test_prediksjoner, 0)  #pollen kan ikke være negativ
 print("\n--- Test (2026) ---")
 print("MAE:", mean_absolute_error(y_test, test_prediksjoner))
 print("R2:", r2_score(y_test, test_prediksjoner))
 print("RMSE:", root_mean_squared_error(y_test, test_prediksjoner))
+
+#sjekker hvor bra modellen er til å predikere høye pollennivåer.
+grense = 50
+faktisk_høy_test = (y_test > grense).to_numpy()
+prediksjon_høy_test = test_prediksjoner > grense
+
+treff = (faktisk_høy_test & prediksjon_høy_test).sum()
+bommet_toppdag = (faktisk_høy_test & ~prediksjon_høy_test).sum()
+falsk_alarm = (~faktisk_høy_test & prediksjon_høy_test).sum()
+riktig_lav = (~faktisk_høy_test & ~prediksjon_høy_test).sum()
+
+print(f"Dager over {grense} : {faktisk_høy_test.sum()}")
+print(f"Treff: {treff}")
+print(f"Falsk alarm: {falsk_alarm}") 
+print(f"Bommet toppdag: {bommet_toppdag}")
+print(f"Riktig lav: {riktig_lav}")
+
+#Deler dagene inn i lav, moderat og høy
+klasse_faktisk = y_test.apply(pollenklasse)
+klasse_prediksjon = pd.Series(test_prediksjoner).apply(pollenklasse)
+print("Andel dager med riktig kategori:", (klasse_faktisk.to_numpy() == klasse_prediksjon.to_numpy()).mean())
+
+#Confusion matrix
+matrise = np.array([[treff, bommet_toppdag], 
+                    [falsk_alarm, riktig_lav]])
+
+visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
+fig, ax = plt.subplots(figsize=(6, 5))
+visning.plot(cmap="Blues", ax=ax)
+plt.title(f"Lineær Regresjon, Gress, Test 2026 (grense: {grense})")
+plt.xlabel("Modellens prediksjon")
+plt.ylabel("Faktisk pollen")
+plt.savefig("Confusion_matrix_linear_regression_gress.png", dpi=150, bbox_inches="tight")
+plt.show()
 
 #Graf
 import matplotlib.pyplot as plt
@@ -139,8 +171,8 @@ plt.plot(test["dato"], y_test, label="Faktisk pollen")
 plt.plot(test["dato"], test_prediksjoner, label="Predikert pollen")
 plt.xlabel("Dato")
 plt.ylabel("Gresspollen")
-plt.title("Pollenprediksjon")
-plt.axhline(20, color='red', linestyle='--', label='Grense (20)')
+plt.title("Pollenprediksjon: Gress")
+plt.axhline(50, color='red', linestyle='--', label='Grense (50)')
 plt.legend()
 plt.tight_layout()
 plt.savefig("Linear_regression_gress.png", dpi=150)
@@ -151,3 +183,8 @@ print("\n--- Koefissienter ---")
 for navn, koeff in zip(features, final_modell.coef_):
     print(f"{navn}: {koeff: .3f}")
 print(f"Konstantledd: {final_modell.intercept_: .3f}")
+
+#Ganger koeffisientene med standardavviket slik at variablene kan sammenlignes
+viktighet = final_modell.coef_ * X_final.std()
+viktighet = viktighet.abs().sort_values()
+print(viktighet)
