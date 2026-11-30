@@ -75,7 +75,7 @@ pollen_igår = (
     avg_gress["gress_mean"]  # Bytt til kolonnen med selve pollenverdien hvis dette er en målingsteller
     .where(avg_gress["gress_count"] >= 20)
     .shift(1)
-    .rename("pollen_igår")
+    .rename("gress_i_går")
 )
 
 total_sun = avg_total_sun.loc[avg_total_sun["sol_count"] >= 20,["sol_sum"]]
@@ -103,7 +103,7 @@ average_gress["kalender_dag"] = pd.to_datetime(average_gress.index).day
 average_gress["mnd"] = pd.to_datetime(average_gress.index).month
 average_gress["år"] = pd.to_datetime(average_gress.index).year
 
-features = ['temp_mean', 'luftfukt_mean', 'sol_sum', 'pollen_igår' ]
+features = ['temp_mean', 'luftfukt_mean', 'sol_sum', 'gress_i_går' ]
 target = 'gress_mean'
 
 verdier_til_dictionary = {}
@@ -384,7 +384,7 @@ def print_diagram_feature_importance():
     feature_names = train_final[features].columns
     plt.figure(figsize=(10, 6))
     sns.barplot(x=feature_importance, y=feature_names)
-    plt.title('Feature Importance')
+    plt.title('Feature Importance - Catboost gress')
     plt.xlabel('Importance')
     plt.ylabel('Features')
     plt.show()
@@ -402,7 +402,7 @@ def matrix():
 
     visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
     visning.plot(cmap="Blues")
-    plt.title(f"Confusion matrix for bjørk  (grense: {50})")
+    plt.title(f"Confusion matrix for gress (grense: {50})")
     plt.xlabel("Modellens prediksjon")
     plt.ylabel("Faktisk pollen")
     plt.savefig("Confusion_matrix_gress_cat.png")
@@ -412,57 +412,50 @@ def matrix():
 print_antall_dager_og_målinger()
 print_pollenmengder()
 print_feature_importance()
-#print_diagram_feature_importance() 
+print_diagram_feature_importance() 
 matrix()
 "------------------"
 
 
 # Visualisering av prediksjoner
+# Visualisering av 2026: april–oktober
+datoer_2026 = pd.to_datetime(test_2026.index)
+periode_apr_okt = (
+    (datoer_2026 >= "2026-04-01") &
+    (datoer_2026 <= "2026-10-31")
+)
+
 plt.figure(figsize=(14, 6))
 
 plt.plot(
-    train_final.index,
-    train_final[target],
-    label="Historisk gresspollen (til og med 2025)",
-    color="blue",
-    alpha=0.4,
-)
-
-plt.plot(
-    test_2026.index,
-    y_test,
+    datoer_2026[periode_apr_okt],
+    y_test.iloc[periode_apr_okt],
     label="Faktisk gresspollen 2026",
     color="black",
     linewidth=1.5,
 )
 
 plt.plot(
-    test_2026.index,
-    predictions_2026,
+    datoer_2026[periode_apr_okt],
+    predictions_2026[periode_apr_okt],
     label="CatBoost-prediksjon 2026",
     color="green",
     linestyle="--",
     linewidth=2,
 )
 
-plt.title("Gresspollen 2026: faktisk vs. CatBoost-prediksjon")
+plt.title("Gresspollen 2026: faktisk vs. CatBoost-prediksjon (april–oktober)")
 plt.xlabel("Dato")
 plt.ylabel("Pollenkonsentrasjon (gress_mean)")
-plt.axvline(
-    pd.Timestamp("2026-01-01"),
-    color="red",
-    linestyle=":",
-    label="Starten på 2026",
-)
 
-plt.axhline(y=20, color='orange', linestyle='-', label="Medium nivå")
-plt.axhline(y=50, color='red', linestyle='-', label="Høyt nivå")
+plt.axhline(y=20, color="orange", linestyle="-", label="Medium nivå")
+plt.axhline(y=50, color="red", linestyle="-", label="Høyt nivå")
 
+plt.xlim(pd.Timestamp("2026-04-01"), pd.Timestamp("2026-10-31"))
 plt.grid(True, linestyle="--", alpha=0.5)
 plt.legend()
 plt.tight_layout()
 plt.show()
-
 
 
 "https://stackoverflow.com/questions/33382619/plot-a-horizontal-line-on-a-given-plot"
