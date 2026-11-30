@@ -384,7 +384,7 @@ def print_diagram_feature_importance():
     feature_names = train_final[features].columns
     plt.figure(figsize=(10, 6))
     sns.barplot(x=feature_importance, y=feature_names)
-    plt.title('Feature Importance')
+    plt.title('Feature Importance - Catboost gress')
     plt.xlabel('Importance')
     plt.ylabel('Features')
     plt.show()
@@ -413,20 +413,12 @@ print_antall_dager_og_målinger()
 print_pollenmengder()
 print_feature_importance()
 #print_diagram_feature_importance() 
-matrix()
+#matrix()
 "------------------"
 
 
 # Visualisering av prediksjoner
 plt.figure(figsize=(14, 6))
-
-plt.plot(
-    train_final.index,
-    train_final[target],
-    label="Historisk gresspollen (til og med 2025)",
-    color="blue",
-    alpha=0.4,
-)
 
 plt.plot(
     test_2026.index,
@@ -448,16 +440,11 @@ plt.plot(
 plt.title("Gresspollen 2026: faktisk vs. CatBoost-prediksjon")
 plt.xlabel("Dato")
 plt.ylabel("Pollenkonsentrasjon (gress_mean)")
-plt.axvline(
-    pd.Timestamp("2026-01-01"),
-    color="red",
-    linestyle=":",
-    label="Starten på 2026",
-)
 
-plt.axhline(y=20, color='orange', linestyle='-', label="Medium nivå")
-plt.axhline(y=50, color='red', linestyle='-', label="Høyt nivå")
+plt.axhline(y=20, color="orange", linestyle="-", label="Medium nivå")
+plt.axhline(y=50, color="red", linestyle="-", label="Høyt nivå")
 
+plt.xlim(pd.Timestamp("2026-01-01"), pd.Timestamp("2026-12-31"))
 plt.grid(True, linestyle="--", alpha=0.5)
 plt.legend()
 plt.tight_layout()
