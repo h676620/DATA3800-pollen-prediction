@@ -155,11 +155,12 @@ matrise = np.array([[treff, bommet_toppdag],
                     [falsk_alarm, riktig_lav]])
 
 visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
-visning.plot(cmap="Blues")
-plt.title(f"Confusion matrix for bjørk  (grense: {grense})")
+fig, ax = plt.subplots(figsize=(6, 5))
+visning.plot(cmap="Blues", ax=ax)
+plt.title(f"Lineær Regresjon Modell, Bjørk, Test 2025 (grense: {grense})")
 plt.xlabel("Modellens prediksjon")
 plt.ylabel("Faktisk pollen")
-plt.savefig("Confusion_matrix_bjørk.png")
+plt.savefig("Confusion_matrix_bjørk.png", dpi=150, bbox_inches="tight")
 plt.show()
                
 
@@ -188,6 +189,15 @@ print(f"Konstantledd: {final_modell.intercept_: .3f}")
 viktighet = final_modell.coef_ * X_final.std()
 viktighet = viktighet.abs().sort_values()
 print(viktighet)
+
+#Feauture importance chart
+plt.figure(figsize=(8, 4))
+plt.barh(viktighet.index, viktighet.values, color="blue")
+plt.xlabel("Viktighet (koeffisient * standardavvik)")
+plt.title("Feature Importance for Bjørk, Lineær Regresjon Modell")
+plt.tight_layout()
+plt.savefig("feature_importance_bjørk.png", dpi=150)
+plt.show()
 
 #GenAI
 from pathlib import Path

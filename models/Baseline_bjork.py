@@ -117,9 +117,10 @@ matrise = np.array([[treff, bommet_toppdag],
                     [falsk_alarm, riktig_lav]])
 
 visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
-visning.plot(cmap="Blues")
-plt.title(f"Confusion matrix for Baseline (gjetter gårsdagen), bjørk, grense {grense}")
+fig, ax = plt.subplots(figsize=(6, 5))
+visning.plot(cmap="Blues", ax=ax)
+plt.title(f"Baseline, Bjørk, Test 2025 (grense: {grense})")
 plt.xlabel("Baselinens prediksjon")
 plt.ylabel("Faktisk pollen")
-plt.savefig("Confusion_matrix_baseline_bjørk.png")
+plt.savefig("Confusion_matrix_baseline_bjørk.png", dpi=150, bbox_inches="tight")
 plt.show()

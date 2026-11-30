@@ -155,11 +155,12 @@ matrise = np.array([[treff, bommet_toppdag],
                     [falsk_alarm, riktig_lav]])
 
 visning = ConfusionMatrixDisplay(confusion_matrix=matrise, display_labels=["Høy", "Ikke høy"])
-visning.plot(cmap="Blues")
-plt.title(f"Confusion matrix for gress  (grense: {grense})")
+fig, ax = plt.subplots(figsize=(6, 5))
+visning.plot(cmap="Blues", ax=ax)
+plt.title(f"Lineær Regresjon, Gress, Test 2026 (grense: {grense})")
 plt.xlabel("Modellens prediksjon")
 plt.ylabel("Faktisk pollen")
-plt.savefig("Confusion_matrix_gress.png")
+plt.savefig("Confusion_matrix_linear_regression_gress.png", dpi=150, bbox_inches="tight")
 plt.show()
 
 #Graf
