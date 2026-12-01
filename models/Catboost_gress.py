@@ -225,13 +225,13 @@ høy_pred = sammenligningstabell["predikert_pollen"] >= 50
 
 i = 0
 while i < len(sammenligningstabell):
-    if none.iloc[i]:
+    if none_pred.iloc[i]:
         sammenligningstabell.loc[i, "predikert_nivå"] = "NONE"
-    elif low.iloc[i]:
+    elif low_pred.iloc[i]:
         sammenligningstabell.loc[i, "predikert_nivå"] = "LOW"
-    elif medium.iloc[i]:
+    elif medium_pred.iloc[i]:
         sammenligningstabell.loc[i, "predikert_nivå"] = "MEDIUM"
-    elif høy.iloc[i]:
+    elif høy_pred.iloc[i]:
         sammenligningstabell.loc[i, "predikert_nivå"] = "HIGH"
     i += 1
 
