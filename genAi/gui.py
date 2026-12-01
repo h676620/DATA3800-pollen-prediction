@@ -9,30 +9,16 @@ def send_message():
         return
 
     try:
-        pollen_request, answer = get_forecast(message)
+        answer = get_forecast(message)
 
-        if answer is None:
-            result_text.set_text(
-                "Jeg fant ingen prediksjon for denne datoen."
-            )
-            result_card.set_visibility(True)
-            return
+        result_text.set_content(answer)
+        result_text.set_visibility(True)
 
-        pollen_type = answer["pollen_type"]
-        dato = answer["forecast"]["Dato"][0]
-        nivå = answer["forecast"]["Pollen-nivå"][0]
-
-        result_text.set_text(
-            f"Pollentype: {pollen_type.capitalize()}\n"
-            f"Dato: {dato}\n"
-            f"Predikert nivå: {nivå}"
-        )
-
-        result_card.set_visibility(True)
+        user_input.value = ""
 
     except Exception as error:
-        result_text.set_text(f"Feil: {error}")
-        result_card.set_visibility(True)
+        result_text.set_content(f"**Feil:** {error}")
+        result_text.set_visibility(True)
 
 
 ui.add_head_html("""
@@ -85,15 +71,11 @@ with ui.column().classes(
             "w-full mt-3"
         )
 
-        result_card = ui.card().classes(
-            "w-full mt-6 p-4 bg-gray-50"
+        result_text = ui.markdown().classes(
+            "w-full mt-6 text-lg"
         )
 
-        result_text = ui.label().classes(
-            "whitespace-pre-line text-lg"
-        )
-
-        result_card.set_visibility(False)
+        result_text.set_visibility(False)
 
 
 ui.run()
