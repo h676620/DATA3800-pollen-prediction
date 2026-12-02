@@ -87,7 +87,7 @@ from catboost import CatBoostRegressor
 import matplotlib.pyplot as plt
 from sklearn.metrics import ConfusionMatrixDisplay, mean_absolute_error, mean_squared_error, r2_score
 
-# Tidsfeatures
+# Temporal features
 average_bjørk["år"] = pd.to_datetime(average_bjørk.index).year
 features = ['temp_mean', 'luftfukt_mean', 'sol_sum', 'pollen_igår' ]
 target = 'bjørk_mean'
@@ -97,7 +97,7 @@ verdier_til_dictionary["før_dropna"] = len(average_bjørk)
 average_bjørk.dropna(subset=features + [target], inplace=True)
 verdier_til_dictionary["etter_dropna"] = len(average_bjørk)
 
-# Del data kronologisk
+# Split data chronologically
 train_early = average_bjørk[average_bjørk["år"] <= 2023]
 val_2024 = average_bjørk[average_bjørk["år"] == 2024]
 train_final = average_bjørk[average_bjørk["år"] <= 2024]
@@ -142,7 +142,7 @@ final_model.fit(
 )
 
 
-# Prediksjoner på valideringsdataene fra 2024
+# Predictions of validation data from 2024
 predictions_2024 = model_for_validation.predict(val_2024[features])
 predictions_2024 = np.maximum(predictions_2024, 0)
 
@@ -165,9 +165,9 @@ rmse_2025 = np.sqrt(mean_squared_error(y_test, predictions_2025))
 
 "-----------------"
 
-# Indeks = dato
+# Indeks = date
 test_dates = pd.to_datetime(test_2025.index)
-# periode
+# pollen season
 periode = (test_dates >= "2025-03-01") & (test_dates <= "2025-05-31")
 y_test_periode = y_test.iloc[periode]
 predictions_periode = predictions_2025[periode]
@@ -175,16 +175,16 @@ mae_periode = mean_absolute_error(y_test_periode, predictions_periode)
 rmse_periode = np.sqrt(mean_squared_error(y_test_periode, predictions_periode))
 r2_2025_periode = r2_score(y_test_periode, predictions_periode)
 
-"------ Beregning av når pred og reele målinger er 70+ for 2025 -----------" 
+"------ Calculations of predicted and actual pollen measurements for 2025 -----------" 
 
-# Lag én serie med prediksjoner indeksert etter dato
+# Series of predictions indexed by date
 prediksjoner = pd.Series(
     predictions_2025,
     index=test_2025.index,
     name="predikert_pollen"
 )
 
-# Bygg tabellen med samme datoutvalg for alle kolonnene
+# Table to be saved in CSV for genAI
 sammenligningstabell = pd.DataFrame({
     "dato": test_dates[periode],
     "predikert_pollen": prediksjoner.iloc[periode].to_numpy(),
@@ -214,7 +214,7 @@ while i < len(sammenligningstabell):
         sammenligningstabell.loc[i, "predikert_nivå"] = "HIGH"
     i += 1
 
-#LAGER predikert_bjork.csv for pollen-lookup.py
+
 """from pathlib import Path
 csv_fil = Path(__file__).with_name("predikert_bjork.csv")
 sammenligningstabell["dato"] = pd.to_datetime(sammenligningstabell["dato"]).dt.strftime("%d.%m.%Y")
@@ -222,7 +222,7 @@ sammenligningstabell.to_csv(csv_fil, index=False)"""
 
 
 
-#SANNHETSTABELLER
+#Categorizing pollen levels for confusion matrix terminal printout
 if none.any():
     mae_none_pollen = mean_absolute_error(sammenligningstabell.loc[none, "målt_pollen"], sammenligningstabell.loc[none, "predikert_pollen"])
     rmse_none_pollen = np.sqrt(mean_squared_error(sammenligningstabell.loc[none, "målt_pollen"],sammenligningstabell.loc[none, "predikert_pollen"])
@@ -235,7 +235,7 @@ falsk_alarm_null = (~faktisk_none & predikert_none).sum()
 bommet_null = (faktisk_none & ~predikert_none).sum()
 riktig_ikke_null = (~faktisk_none & ~predikert_none).sum()
 
-    # Beregner lavt pollennivå:
+    # Low pollen levels:
 if low.any():
     y_true = sammenligningstabell.loc[low, "målt_pollen"]
     y_pred = sammenligningstabell.loc[low, "predikert_pollen"]
@@ -250,7 +250,7 @@ falsk_alarm_low = (~faktisk_low & predikert_low).sum()
 bommet_low = (faktisk_low & ~predikert_low).sum()
 riktig_ikke_low = (~faktisk_low & ~predikert_low).sum()
     
-    # Beregner medium pollennivå:
+    # Medium pollen levels
 if medium.any():
     y_true = sammenligningstabell.loc[medium, "målt_pollen"]
     y_pred = sammenligningstabell.loc[medium, "predikert_pollen"]
@@ -264,7 +264,7 @@ falsk_alarm_medium = (~faktisk_medium & predikert_medium).sum()
 bommet_medium = (faktisk_medium & ~predikert_medium).sum()
 riktig_ikke_medium = (~faktisk_medium & ~predikert_medium).sum()
 
-    # Beregner høy pollennivå:
+    # High pollen levels
 if høy.any():
     mae_høy_pollen = mean_absolute_error(sammenligningstabell.loc[høy, "målt_pollen"], sammenligningstabell.loc[høy, "predikert_pollen"])
     rmse_høy_pollen = np.sqrt(mean_squared_error(sammenligningstabell.loc[høy, "målt_pollen"],sammenligningstabell.loc[høy, "predikert_pollen"])
@@ -279,7 +279,7 @@ riktig_lav = (~faktisk_høy & ~predikert_høy).sum()
 
 "------------------"
 
-# ---------------Printout for å se verdier ----------
+# ---------------Printout ------------------
 trening_val_test_dager_antall = {
     "Antall dager" : verdier_til_dictionary["før_dropna"], 
     "Antall dager uten nullverdier": verdier_til_dictionary["etter_dropna"],
@@ -338,7 +338,7 @@ pollenmengde_high = {
         "Treff": round(float(treff_high), 2),
         "Falsk alarm": round(float(falsk_alarm_high), 2),
         "Bom": round(float(bommet_toppdag), 2),
-        "Riktig_ikke_null": round(float(riktig_lav), 2) #print(f"Både målt og predikert < 70: {riktig_lav}")"""
+        "Riktig_ikke_null": round(float(riktig_lav), 2)
     }
 
 def print_antall_dager_og_målinger():
@@ -394,13 +394,9 @@ print_feature_importance()
 #print_diagram_feature_importance() 
 matrix()
 
-print_antall_dager_og_målinger()
-print_pollenmengder()
-print_feature_importance()
-#print_diagram_feature_importance() 
 
 
-        # Visualisering av prediksjoner:
+# Visualisations of pollen predictions:
 plt.figure(figsize=(14, 6))
 plt.plot(
     train_final.index,
@@ -445,4 +441,4 @@ plt.legend()
 plt.tight_layout()
 plt.show()
 
-"https://stackoverflow.com/questions/33382619/plot-a-horizontal-line-on-a-given-plot"
+
