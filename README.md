@@ -2,7 +2,7 @@
 
 Machine learning project for predicting daily birch and grass pollen concentrations in Zurich using historical pollen and weather data.
 
-The project compares Baseline, Linear Regression, CatBoost and XGBoost models and includes a small GenAI-based pollen assistant.
+The project compares Baseline, Linear Regression, CatBoost and XGBoost models and includes a GenAI-based pollen assistant.
 
 ## 1. Install the project
 
@@ -31,13 +31,7 @@ notebooks/grass_full_pipeline.ipynb
 
 The notebooks include preprocessing, model training, evaluation, model comparison and visualisations.
 
-In VS Code, select the Python kernel/interpreter associated with the project's Poetry environment before running the notebook.
-
-If `ipykernel` is missing:
-
-```bash
-poetry run pip install ipykernel
-```
+In VS Code, open the notebook and select the Python kernel/interpreter associated with the project's Poetry environment before running it.
 
 Birch pollen is evaluated during the March–May season.
 
@@ -47,7 +41,7 @@ Grass pollen is evaluated during the April–September season.
 
 The original model implementations are available in the `models/` directory.
 
-Example:
+Examples:
 
 ```bash
 poetry run python models/LinearRegression_bjork.py
@@ -57,7 +51,7 @@ poetry run python models/LinearRegression_bjork.py
 poetry run python models/Catboost_gress.py
 ```
 
-The project contains:
+The project contains the following models for both birch and grass pollen:
 
 ```text
 Baseline
@@ -65,8 +59,6 @@ Linear Regression
 CatBoost
 XGBoost
 ```
-
-for both birch and grass pollen.
 
 ## 4. Prediction files
 
@@ -84,6 +76,8 @@ Birch: Linear Regression
 Grass: CatBoost
 ```
 
+# How to run the Pollen Assistant
+
 ## 5. Start the FastAPI server
 
 Open a terminal in the project root and run:
@@ -98,11 +92,13 @@ The API will normally run at:
 http://127.0.0.1:8000
 ```
 
-## 6. Start the pollen assistant
+Keep this terminal running while using the pollen assistant.
 
-Open a second terminal.
+## 6. Start the pollen assistant with NiceGUI
 
-Set the Gemini API key.
+Open a second terminal in the project root.
+
+Set the Gemini API key and start the GUI.
 
 ### macOS / Linux
 
@@ -126,3 +122,74 @@ Example questions:
 Bjørk 12.04.2025
 Gress 12.05.2026
 ```
+
+## Alternative: Run the GenAI assistant in the terminal
+
+The assistant can also be used without NiceGUI.
+
+Make sure the FastAPI server from step 5 is running, then open another terminal.
+
+### macOS / Linux
+
+```bash
+export GEMINI_API_KEY="YOUR_API_KEY"
+poetry run python genAi/bir_genai.py
+```
+
+### Windows PowerShell
+
+```powershell
+$env:GEMINI_API_KEY="YOUR_API_KEY"
+poetry run python genAi/bir_genai.py
+```
+
+You can then interact with the pollen assistant directly in the terminal.
+
+# Troubleshooting
+
+### Dependencies are missing
+
+Make sure all project dependencies are installed:
+
+```bash
+poetry install --no-root
+```
+
+Then try running the application again.
+
+### NiceGUI installation problems on macOS
+
+If installation fails because of system dependencies, install `pkgconf` and OpenSSL using Homebrew:
+
+```bash
+brew install pkgconf openssl
+```
+
+Then install the project dependencies again:
+
+```bash
+poetry install --no-root
+```
+
+If NiceGUI still does not work, the GenAI assistant can be run directly in the terminal using the alternative method described above.
+
+### Notebook kernel is not available
+
+Open the notebook in VS Code and select the Python interpreter associated with the project's Poetry environment.
+
+`ipykernel` is included as a development dependency and should be installed automatically with:
+
+```bash
+poetry install --no-root
+```
+
+### NiceGUI does not start
+
+The pollen assistant can still be run directly in the terminal:
+
+```bash
+export GEMINI_API_KEY="YOUR_API_KEY"
+poetry run python genAi/bir_genai.py
+```
+
+Make sure the FastAPI server is also running in another terminal.
