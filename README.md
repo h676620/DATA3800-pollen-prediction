@@ -6,7 +6,17 @@ The project compares Baseline, Linear Regression, CatBoost and XGBoost models an
 
 ## 1. Install the project
 
-The project requires Python 3.13 and Poetry.
+
+The project requires:
+- Python 3.13
+- Poetry
+
+Check that they are installed:
+
+```bash
+python3 --version
+poetry --version
+```
 
 From the project root, install the dependencies:
 
@@ -78,6 +88,9 @@ Grass: CatBoost
 
 # How to run the Pollen Assistant
 
+# API_KEY:
+You can find the API_KEY under referances in the Rapport
+
 ## 5. Start the FastAPI server
 
 Open a terminal in the project root and run:
@@ -102,15 +115,17 @@ Set the Gemini API key and start the GUI.
 
 ### macOS / Linux
 
+replace API_KEY with the actual key (in the rapport)
+
 ```bash
-export GEMINI_API_KEY="YOUR_API_KEY"
+export GEMINI_API_KEY="API_KEY"
 poetry run python genAi/gui.py
 ```
 
 ### Windows PowerShell
 
 ```powershell
-$env:GEMINI_API_KEY="YOUR_API_KEY"
+$env:GEMINI_API_KEY="API_KEY"
 poetry run python genAi/gui.py
 ```
 
@@ -132,14 +147,14 @@ Make sure the FastAPI server from step 5 is running, then open another terminal.
 ### macOS / Linux
 
 ```bash
-export GEMINI_API_KEY="YOUR_API_KEY"
+export GEMINI_API_KEY="API_KEY"
 poetry run python genAi/bir_genai.py
 ```
 
 ### Windows PowerShell
 
 ```powershell
-$env:GEMINI_API_KEY="YOUR_API_KEY"
+$env:GEMINI_API_KEY="API_KEY"
 poetry run python genAi/bir_genai.py
 ```
 
@@ -188,7 +203,7 @@ poetry install --no-root
 The pollen assistant can still be run directly in the terminal:
 
 ```bash
-export GEMINI_API_KEY="YOUR_API_KEY"
+export GEMINI_API_KEY="API_KEY"
 poetry run python genAi/bir_genai.py
 ```
 
