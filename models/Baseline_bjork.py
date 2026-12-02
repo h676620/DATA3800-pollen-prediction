@@ -3,15 +3,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error, ConfusionMatrixDisplay
 
-#Baselinemodell for Bjørk. Hvis modellen ikke er bedre enn baselinen, har den ikke lært noe.
-#Baselinen gjetter at pollen i dag er lik pollen i går. 
+#Baselinemodel for birch. If a model is not better than the baseline, it has not learned anything.
+#The baseline guesses that todays pollen level is the same as yesterdays. 
 
-#Laster inn pollen og værdata
+#Load pollen and weather data
 df = pd.read_csv("data/full_pollen_and_weather_data_Zurich.csv", sep=";")
 df["master_timestamp"] = pd.to_datetime(df["master_timestamp"])
 df["dato"] = df["master_timestamp"].dt.date
 
-#Gi nytt navn til kolonnene for å gjøre det lettere å forstå hva de representerer
+#Rename the colums to make it easier to understand what they represent.
 df = df.rename(columns={
     "kabetuh0": "bjørk",
     "khpoach0": "gress",
@@ -22,7 +22,7 @@ df = df.rename(columns={
     "sre000h0": "solskinn"
 })
 
-#Aggregere (slå sammen/oppsummer) dataene til en verdi per dag. 
+#Aggregate (combine/summarize) the data to one value per day. We do this because we want to predict daily pollen levels, not hourly levels.
 daglig = df.groupby("dato").agg(
     bjørk_snitt=("bjørk", "mean"),
     bjørk_antall=("bjørk", "count"),
@@ -36,7 +36,7 @@ daglig = df.groupby("dato").agg(
 
 daglig["dato"] = pd.to_datetime(daglig["dato"])
 
-#Fjerne dager med mindre enn 20 gyldige timesmålinger for hver variabel
+#Remove days with fewer that 20 valid hourly measurments for each feature. 
 MIN_MALINGER = 20
 gyldig = (
     (daglig["bjørk_antall"] >= MIN_MALINGER) &
@@ -46,28 +46,28 @@ gyldig = (
 )
 print(f"Antall gyldige dager etter filtrering: {gyldig.sum()} av {len(daglig)}")
 
-#Ugyldige dager blir gjort om til NaN i stedet for at de fjernes, slik at "i går" alltid er den faktiske forrige kalenderdagen
+#Invalid days are set to NaN instead of being removed. This is done so that "yesterday" is always the previous calendar day. 
 verdi_kolonner = ["bjørk_snitt", "temp_snitt", "luftfukt_snitt", "solskinn_sum"]
 daglig.loc[~gyldig, verdi_kolonner] = np.nan
 daglig = daglig.set_index("dato")[verdi_kolonner].asfreq("D").reset_index()
 
-#Gårsdagen pollen 
+#Yesterday's pollen
 daglig = daglig.sort_values("dato").reset_index(drop=True)
 daglig["bjørk_i_går"] = daglig["bjørk_snitt"].shift(1)
 
-#Feautures som skal brukes
+#Feautures that will be used
 features = ["temp_snitt", "luftfukt_snitt", "solskinn_sum", "bjørk_i_går"]
 
-#Target = dagens pollennivåer
+#Target = todays pollen levels
 target = "bjørk_snitt"
 
-#Fjerner dager der noe mangler. 
+#Remove days where something is missing
 daglig = daglig.dropna(subset=features + [target]).reset_index(drop=True)
 
-#Bjørk sesong er fra mars til mai. Vi ønsker å predikere pollennivåene i denne perioden, så vi filtrerer ut alle andre måneder.
+#The birch season is from March to May. We want to predict pollen levels during this period, so we filter out the rest of the months.
 bjørk_sesong = daglig[daglig["dato"].dt.month.between(3, 5)]
 
-#Del opp i trening-, validering- og testsett. Dette deles opp etter år
+#Split into training, validation and test sets. We use 2023 for training, 2024 for validation and 2025 for testing.
 bjørk_sesong["år"] = bjørk_sesong["dato"].dt.year
 
 trening = bjørk_sesong[bjørk_sesong["år"] == 2023]
@@ -80,7 +80,7 @@ y_test = test[target]
 print(f"Trening: {len(trening)} dager , Validering: {len(validering)} dager , Test: {len(test)} dager")
 print("Snitt pollen i valideringen:", y_validering.mean())
 
-#Baseline gjetter at pollennivået i dag er det samme som i går. Dette er en enkel baseline som vi kan sammenligne med modellen vår for å se om modellen faktisk gir bedre prediksjoner enn bare å anta at pollennivået er det samme som dagen før.
+#The baseline guesses that today's pollen level is the same as yesterday's. This is a simple baseline we can compare out models against, to see whether the model actually gives better predictions than the baseline. 
 validering_prediksjoner = validering["bjørk_i_går"]
 
 print(f"\n--- Baseline (gjetter gårsdagen), validering (2024) ---")
@@ -88,7 +88,7 @@ print("MAE:", mean_absolute_error(y_validering, validering_prediksjoner))
 print("R2:", r2_score(y_validering, validering_prediksjoner))
 print("RMSE:", root_mean_squared_error(y_validering, validering_prediksjoner))
 
-#Baseline for testsettet (2025)
+#Baseline for the test sett (2025)
 test_prediksjoner = test["bjørk_i_går"]
 test_prediksjoner = np.maximum(test_prediksjoner, 0)  #pollen kan ikke være negativ
 print(f"\n--- Baseline (gjetter gårsdagen), test (2025) ---")
@@ -96,7 +96,7 @@ print("MAE:", mean_absolute_error(y_test, test_prediksjoner))
 print("R2:", r2_score(y_test, test_prediksjoner))
 print("RMSE:", root_mean_squared_error(y_test, test_prediksjoner))
 
-#confusion matrix for Baseline
+#Confusion matrix for the baseline
 grense = 70
 faktisk_høy_test = (y_test > grense).to_numpy()
 prediksjon_høy_test = test_prediksjoner > grense
