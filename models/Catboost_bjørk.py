@@ -396,7 +396,7 @@ matrix()
 
 
 
-        # Visualisations of pollen predictions:
+# Visualisations of pollen predictions:
 plt.figure(figsize=(14, 6))
 plt.plot(
     train_final.index,
@@ -441,4 +441,4 @@ plt.legend()
 plt.tight_layout()
 plt.show()
 
-"https://stackoverflow.com/questions/33382619/plot-a-horizontal-line-on-a-given-plot"
+
