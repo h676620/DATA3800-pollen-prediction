@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from sklearn.linear_model import LinearRegression
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error, ConfusionMatrixDisplay
 
-#Deler pollenmengden inn i tre kategorier
+#Divide the pollen amount into three categories
 def pollenklasse(verdi):
     if verdi < 20:
         return "lav"
@@ -13,12 +13,12 @@ def pollenklasse(verdi):
     else:
         return "høy"
 
-#Laster inn pollen og værdata
+#Load pollen and weather data
 df = pd.read_csv("data/full_pollen_and_weather_data_Zurich.csv", sep=";")
 df["master_timestamp"] = pd.to_datetime(df["master_timestamp"])
 df["dato"] = df["master_timestamp"].dt.date
 
-#Gi nytt navn til kolonnene for å gjøre det lettere å forstå hva de representerer
+#Rename the columns to make it easier to understand what they represent
 df = df.rename(columns={
     "kabetuh0": "bjørk",
     "khpoach0": "gress",
@@ -29,10 +29,10 @@ df = df.rename(columns={
     "sre000h0": "solskinn"
 })
 
-#Aggregere (slå sammen/oppsummer) dataene til en verdi per dag. Dette gjør vi fordi vi ønsker å predikere daglige pollenverdier, ikke timeverdier.
-#Vi ønsker å finne gjennomsnittet for gresspollen, temp, vind og luftfuktighet
-#Vi ønsker å finne summen for nedbør
-#Vi ønsker å telle antall gyldige målinger per dag for hver variabel
+#Aggregate (combine/summarize) the data to one value per day. We do this because we want to predict daily pollen levels, not hourly levels.
+#We want to find the mean for grass pollen, temperature, wind and humidity
+#We want to find the sum for precipitation
+#We want to count the number of valid measurements per day for each variable
 daglig = df.groupby("dato").agg(
     gress_snitt=("gress", "mean"),
     gress_antall=("gress", "count"),
@@ -50,7 +50,7 @@ daglig = df.groupby("dato").agg(
 
 daglig["dato"] = pd.to_datetime(daglig["dato"])
 
-#Fjerne dager med mindre enn 20 gyldige timesmålinger for hver variabel
+#Remove days with fewer than 20 valid hourly measurements for each feature.
 MIN_MALINGER = 20
 gyldig = (
     (daglig["gress_antall"] >= MIN_MALINGER) &
@@ -60,31 +60,31 @@ gyldig = (
 )
 print(f"Antall gyldige dager etter filtrering: {gyldig.sum()} av {len(daglig)}")
 
-#Ugyldige dager blir gjort om til NaN i stedet for at de fjernes, slik at "i går" alltid er den faktiske forrige kalenderdagen
+#Invalid days are set to NaN instead of being removed. This is done so that "yesterday" is always the previous calendar day.
 verdi_kolonner = ["gress_snitt", "temp_snitt", "luftfukt_snitt", "solskinn_sum"]
 daglig.loc[~gyldig, verdi_kolonner] = np.nan
 daglig = daglig.set_index("dato")[verdi_kolonner].asfreq("D").reset_index()
 
-#Legg til en kolonne for dag i året. Dette gir hver dag et nummer (altså 1-365) som vi kan bruke som en prediktor i modellen. Dette er nyttig fordi pollenmengden ofte varierer gjennom året.
+#Add a column for the day of the year. This gives each day a number (i.e. 1-365) that we can use as a predictor in the model. This is useful because pollen levels often vary throughout the year.
 daglig["dag_i_året"] = daglig["dato"].dt.dayofyear
 
-#Gårsdagen pollen 
+#Yesterday's pollen
 daglig = daglig.sort_values("dato").reset_index(drop=True)
 daglig["gress_i_går"] = daglig["gress_snitt"].shift(1)
 
-#Feautures som skal brukes
+#Features that will be used
 features = ["temp_snitt", "luftfukt_snitt",  "solskinn_sum", "gress_i_går"]
 
-#Target = dagens pollennivåer
+#Target = today's pollen levels
 target = "gress_snitt"
 
-#Fjerner dager der noe mangler. GJør dette fordi LinearRegression ikke kan håndtere NaN-verdier. Tidligere i koden endret vi ugyldige dager til Nan, men dette var bare for at det skulle gi riktig "i går", men vi trenger ikke de til noe annet. 
+#Remove days where something is missing.  We do this beacuse LinearRegression cannot handle NaN values. Earlier in the code we set invalid days to NaN, but this was only done so that "yesterday" would be the previous calendar day, but we don't need those for anything else.
 daglig = daglig.dropna(subset=features + [target]).reset_index(drop=True)
 
-#Gress sesong er fra april til september. Vi ønsker å predikere pollennivåene i denne perioden, så vi filtrerer ut alle andre måneder.
+#The grass season runs from April to September. We want to predict pollen levels during this period, so we filter out the rest of the months.
 gress_sesong = daglig[daglig["dato"].dt.month.between(4, 9)]
 
-#Del opp i trening-, validering- og testsett. Dette deles opp etter år
+#Split into training, validation and test sets. We use 2023 and 2024 for training, 2025 for validation and 2026 for testing.
 gress_sesong["år"] = gress_sesong["dato"].dt.year
 
 trening = gress_sesong[gress_sesong["år"].isin([2023, 2024])]
@@ -97,39 +97,39 @@ X_test, y_test = test[features], test[target]
 
 print(f"Trening: {len(X_trening)} dager, Validering: {len(X_validering)} dager, Test: {len(X_test)} dager")
 
-#Tren Linar regresjonsmodell med treningssettet
+#Train a linear regression model on the training set
 modell = LinearRegression()
 modell.fit(X_trening, y_trening)
 
-#Evaluer den linear regresjonsmodellen med valideringssettet. Her  bruker vi  R2 score, RMSE og MAE (mean absolute error)
-# R2 score er et mål på hvor godt modellen forklarer variasjonen i dataene. En R2 score på 1 betyr at modellen forklarer all variasjon, mens en R2 score på 0 betyr at modellen ikke forklarer noen variasjon.
-# MAE er et mål på hvor langt unna modellens prediksjoner er fra de faktiske verdiene. En lav MAE betyr at modellen predikerer godt, mens en høy MAE betyr at modellen predikerer dårlig. 
-#RMSE (Root Mean Squared Error) er et mål på hvor langt unna modellens prediksjoner er fra de faktiske verdiene, men gir større vekt til store feil. En lav RMSE betyr at modellen predikerer godt, mens en høy RMSE betyr at modellen predikerer dårlig.
+#Evaluate the model on the validation set. Here we use R2 score, RMSE and MAE
+#R2 score is a measure of how well the model explains the variation in the data. An R2 score of 1 means that the model explains all variation, while an R2 score of 0 means that the model explains none of the variation. 
+#MAE is a measure of how far the models predictions are from the actual values. A low MAE means that the model predicts well, while a high MAE means that the model predicts poorly.
+#RMSE is a measure of how far the model's predictions are from the actual values, but gives more weight to larger errors. A low RMSE means that the model predicts well, while a high RMSE means that the model predicts poorly.
 validering_prediksjoner = modell.predict(X_validering)
 print("\n--- Validering (2025) ---")
 print("MAE:", mean_absolute_error(y_validering, validering_prediksjoner))
 print("R2:", r2_score(y_validering, validering_prediksjoner))
 print("RMSE:", root_mean_squared_error(y_validering, validering_prediksjoner))
 
-#Snitt pollen i valideringperioden, for å vurdere hvor stor MAE er i forhold til gjennomsnittlig pollennivå. Dette gir oss en bedre forståelse av hvor godt modellen predikerer pollennivåene.
+#Mean pollen in the validation period, to judge how large the MAE is realtive to the average pollen level. This gives us a better understanding of how well the model predicts the pollen levels
 print("Snitt pollen i valideringen:", y_validering.mean())
 
 
-#Tren modellen på både trenings- og valideringssettet.
+#Train the model on both the training and the validation set
 X_final = pd.concat([X_trening, X_validering])
 y_final = pd.concat([y_trening, y_validering])
 final_modell = LinearRegression()
 final_modell.fit(X_final, y_final)
 
-# Evaluer deretter med testsettet. Skal gjøres til slutt, kun en gang. 
+#Then evaluate on the test set. This is only done once, and must be done last
 test_prediksjoner = final_modell.predict(X_test)
-test_prediksjoner = np.maximum(test_prediksjoner, 0)  #pollen kan ikke være negativ
+test_prediksjoner = np.maximum(test_prediksjoner, 0)  #pollen cannot be negative
 print("\n--- Test (2026) ---")
 print("MAE:", mean_absolute_error(y_test, test_prediksjoner))
 print("R2:", r2_score(y_test, test_prediksjoner))
 print("RMSE:", root_mean_squared_error(y_test, test_prediksjoner))
 
-#sjekker hvor bra modellen er til å predikere høye pollennivåer.
+#Check how well the model is at predicting high pollen levels
 grense = 50
 faktisk_høy_test = (y_test > grense).to_numpy()
 prediksjon_høy_test = test_prediksjoner > grense
@@ -145,7 +145,7 @@ print(f"Falsk alarm: {falsk_alarm}")
 print(f"Bommet toppdag: {bommet_toppdag}")
 print(f"Riktig lav: {riktig_lav}")
 
-#Deler dagene inn i lav, moderat og høy
+#Divide the days into low, moderate and high pollen levels.
 klasse_faktisk = y_test.apply(pollenklasse)
 klasse_prediksjon = pd.Series(test_prediksjoner).apply(pollenklasse)
 print("Andel dager med riktig kategori:", (klasse_faktisk.to_numpy() == klasse_prediksjon.to_numpy()).mean())
@@ -163,7 +163,7 @@ plt.ylabel("Faktisk pollen")
 plt.savefig("Confusion_matrix_linear_regression_gress.png", dpi=150, bbox_inches="tight")
 plt.show()
 
-#Graf
+#Plot
 import matplotlib.pyplot as plt
 
 plt.figure(figsize=(12, 5))
@@ -178,13 +178,13 @@ plt.tight_layout()
 plt.savefig("Linear_regression_gress.png", dpi=150)
 plt.show()
 
-#Koefissientene
+#Coefficients  
 print("\n--- Koefissienter ---")
 for navn, koeff in zip(features, final_modell.coef_):
     print(f"{navn}: {koeff: .3f}")
 print(f"Konstantledd: {final_modell.intercept_: .3f}")
 
-#Ganger koeffisientene med standardavviket slik at variablene kan sammenlignes
+#Multiply the coefficients by the standard deviation of each feature som that the feauters can be compared to each other. 
 viktighet = final_modell.coef_ * X_final.std()
 viktighet = viktighet.abs().sort_values()
 print(viktighet)
